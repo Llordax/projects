@@ -1,5 +1,7 @@
 package com.bastion.transferencias.infrastructure.adapter.in.kafka;
 
+import java.io.IOException;
+
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
@@ -9,7 +11,6 @@ import com.bastion.eventos.contrato.transferencias.TransferenciaAprobadaData;
 import com.bastion.eventos.contrato.transferencias.TransferenciaRechazadaData;
 import com.bastion.transferencias.application.port.in.ProcesarTransferenciaAprobadaUseCase;
 import com.bastion.transferencias.application.port.in.ProcesarTransferenciaRechazadaUseCase;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -49,7 +50,7 @@ public class ResultadoAntifraudeKafkaListener {
             topics = "bastion.antifraude.v1",
             groupId = "${spring.kafka.consumer.group-id}"
     )
-    public void consumir(String mensaje) throws JsonProcessingException {
+    public void consumir(String mensaje) throws IOException {
         Evento<JsonNode> evento = leerEvento(mensaje);
 
         switch (evento.eventType()) {
@@ -81,7 +82,7 @@ public class ResultadoAntifraudeKafkaListener {
         }
     }
 
-    private Evento<JsonNode> leerEvento(String mensaje) throws JsonProcessingException {
+    private Evento<JsonNode> leerEvento(String mensaje) throws IOException {
         JsonNode contenido = objectMapper.readTree(mensaje);
         if (contenido != null && contenido.isTextual()) {
             contenido = objectMapper.readTree(contenido.textValue());

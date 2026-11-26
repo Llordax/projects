@@ -1,5 +1,6 @@
 package com.bastion.transferencias.infrastructure.adapter.in.kafka;
 
+import java.io.IOException;
 import java.util.Objects;
 
 import org.springframework.kafka.annotation.KafkaListener;
@@ -19,7 +20,6 @@ import com.bastion.transferencias.application.port.in.ProcesarCreditoRealizadoUs
 import com.bastion.transferencias.application.port.in.ProcesarCreditoRechazadoUseCase;
 import com.bastion.transferencias.application.port.in.ProcesarDebitoRealizadoUseCase;
 import com.bastion.transferencias.application.port.in.ProcesarDebitoRechazadoUseCase;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -78,7 +78,7 @@ public class ResultadoMovimientoCuentaKafkaListener {
             topics = {"bastion.cuenta", "bastion.cuenta.v1"},
             groupId = "${spring.kafka.consumer.group-id}"
     )
-    public void consumir(String mensaje) throws JsonProcessingException {
+    public void consumir(String mensaje) throws IOException {
         Evento<JsonNode> evento = leerEvento(mensaje);
 
         switch (evento.eventType()) {
@@ -149,7 +149,7 @@ public class ResultadoMovimientoCuentaKafkaListener {
         }
     }
 
-    private Evento<JsonNode> leerEvento(String mensaje) throws JsonProcessingException {
+    private Evento<JsonNode> leerEvento(String mensaje) throws IOException {
         JsonNode contenido = objectMapper.readTree(mensaje);
         if (contenido != null && contenido.isTextual()) {
             contenido = objectMapper.readTree(contenido.textValue());
