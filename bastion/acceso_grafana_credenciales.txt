@@ -1,0 +1,7 @@
+grafana url: http://localhost:3000
+user: admin
+psswd: bastion_grafana_local
+
+prometeus server url: http://prometheus:9090
+
+jaeger url: http://localhost:16686
