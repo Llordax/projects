@@ -13,8 +13,10 @@ import com.bastion.cuentas.application.exception.CuentaNoEncontradaException;
 import com.bastion.cuentas.application.port.in.DebitarCuentaUseCase;
 import com.bastion.cuentas.application.port.out.CuentaRepository;
 import com.bastion.cuentas.application.port.out.EventoOutboxPort;
+import com.bastion.cuentas.application.port.out.MovimientoCuentaRepository;
 import com.bastion.cuentas.domain.model.Cuenta;
 import com.bastion.cuentas.domain.model.ReglaCuentaException;
+import com.bastion.cuentas.domain.model.TipoMovimientoCuenta;
 import com.bastion.eventos.contrato.Evento;
 import com.bastion.eventos.contrato.TiposEvento;
 import com.bastion.eventos.contrato.cuentas.DebitoRealizadoData;
@@ -25,10 +27,12 @@ public class DebitarCuentaService implements DebitarCuentaUseCase {
 
     private final CuentaRepository cuentaRepository;
     private final EventoOutboxPort eventoOutboxPort;
+    private final MovimientoCuentaRepository movimientoCuentaRepository;
 
     public DebitarCuentaService(
             CuentaRepository cuentaRepository,
-            EventoOutboxPort eventoOutboxPort) {
+            EventoOutboxPort eventoOutboxPort,
+            MovimientoCuentaRepository movimientoCuentaRepository) {
         this.cuentaRepository = Objects.requireNonNull(
                 cuentaRepository,
                 "cuentaRepository no puede ser null"
@@ -37,6 +41,10 @@ public class DebitarCuentaService implements DebitarCuentaUseCase {
                 eventoOutboxPort,
                 "eventoOutboxPort no puede ser null"
         );
+        this.movimientoCuentaRepository = Objects.requireNonNull(
+                movimientoCuentaRepository,
+                "movimientoCuentaRepository no puede ser null"
+        );
     }
 
     @Override
@@ -44,6 +52,11 @@ public class DebitarCuentaService implements DebitarCuentaUseCase {
     public Cuenta ejecutar(UUID cuentaId, UUID transferenciaId, BigDecimal importe, Currency moneda) {
         Objects.requireNonNull(cuentaId, "cuentaId no puede ser null");
         Objects.requireNonNull(transferenciaId, "transferenciaId no puede ser null");
+
+        if (movimientoCuentaRepository.existe(transferenciaId, TipoMovimientoCuenta.DEBITO)) {
+            return cuentaRepository.buscarPorId(cuentaId)
+                    .orElseThrow(() -> new CuentaNoEncontradaException(cuentaId));
+        }
 
         Cuenta cuenta;
 
@@ -63,7 +76,7 @@ public class DebitarCuentaService implements DebitarCuentaUseCase {
             if (moneda != null) {
                 cuenta.validarMoneda(moneda);
             }
-            cuenta.debitar(importe);
+            cuenta.validarDebito(importe);
         } catch (ReglaCuentaException excepcion) {
             registrarDebitoRechazado(
                     cuenta.id(),
@@ -74,6 +87,13 @@ public class DebitarCuentaService implements DebitarCuentaUseCase {
             );
             throw excepcion;
         }
+
+        if (!movimientoCuentaRepository.registrarSiNoExiste(
+                transferenciaId, cuentaId, TipoMovimientoCuenta.DEBITO)) {
+            return cuentaRepository.buscarPorId(cuentaId).orElse(cuenta);
+        }
+
+        cuenta.debitar(importe);
 
         Cuenta cuentaGuardada = cuentaRepository.guardar(cuenta);
         UUID eventId = UUID.randomUUID();

@@ -10,6 +10,7 @@ import com.bastion.transferencias.application.exception.TransferenciaNoEncontrad
 import com.bastion.transferencias.application.port.in.ProcesarDebitoRechazadoUseCase;
 import com.bastion.transferencias.application.port.out.TransferenciaRepository;
 import com.bastion.transferencias.domain.model.Transferencia;
+import com.bastion.transferencias.domain.model.EstadoTransferencia;
 
 @Service
 public class ProcesarDebitoRechazadoService
@@ -33,6 +34,10 @@ public class ProcesarDebitoRechazadoService
         Transferencia transferencia = transferenciaRepository.buscarPorId(transferenciaId)
                 .orElseThrow(() ->
                         new TransferenciaNoEncontradaException(transferenciaId));
+
+        if (transferencia.estado() == EstadoTransferencia.RECHAZADA) {
+            return;
+        }
 
         transferencia.registrarDebitoRechazado(motivo);
         transferenciaRepository.guardar(transferencia);

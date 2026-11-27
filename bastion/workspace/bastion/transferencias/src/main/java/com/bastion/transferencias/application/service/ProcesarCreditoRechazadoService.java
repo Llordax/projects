@@ -15,6 +15,7 @@ import com.bastion.transferencias.application.port.in.ProcesarCreditoRechazadoUs
 import com.bastion.transferencias.application.port.out.EventoOutboxPort;
 import com.bastion.transferencias.application.port.out.TransferenciaRepository;
 import com.bastion.transferencias.domain.model.Transferencia;
+import com.bastion.transferencias.domain.model.EstadoTransferencia;
 
 @Service
 public class ProcesarCreditoRechazadoService implements ProcesarCreditoRechazadoUseCase {
@@ -48,6 +49,12 @@ public class ProcesarCreditoRechazadoService implements ProcesarCreditoRechazado
         Transferencia transferencia = transferenciaRepository.buscarPorId(transferenciaId)
                 .orElseThrow(() ->
                         new TransferenciaNoEncontradaException(transferenciaId));
+
+        if (transferencia.estado() == EstadoTransferencia.PENDIENTE_COMPENSACION
+                || transferencia.estado() == EstadoTransferencia.COMPENSADA
+                || transferencia.estado() == EstadoTransferencia.ERROR_COMPENSACION) {
+            return;
+        }
 
         transferencia.registrarCreditoRechazado(motivo);
         Transferencia guardada = transferenciaRepository.guardar(transferencia);

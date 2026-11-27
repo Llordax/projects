@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import com.bastion.cuentas.application.exception.CuentaNoEncontradaException;
 import com.bastion.cuentas.application.port.out.CuentaRepository;
 import com.bastion.cuentas.application.port.out.EventoOutboxPort;
+import com.bastion.cuentas.application.port.out.MovimientoCuentaRepository;
 import com.bastion.cuentas.domain.model.Cuenta;
 import com.bastion.eventos.contrato.Evento;
 
@@ -27,6 +28,8 @@ class AcreditarCuentaServiceTest {
     void acreditarSumaElImporteGuardaLaCuentaYRegistraEvento() {
         CuentaRepository cuentaRepository = mock(CuentaRepository.class);
         EventoOutboxPort eventoOutboxPort = mock(EventoOutboxPort.class);
+        MovimientoCuentaRepository movimientoRepository = mock(MovimientoCuentaRepository.class);
+        when(movimientoRepository.registrarSiNoExiste(any(), any(), any())).thenReturn(true);
         UUID cuentaId = UUID.randomUUID();
         UUID transferenciaId = UUID.randomUUID();
         Cuenta cuenta = nuevaCuenta(cuentaId);
@@ -36,7 +39,8 @@ class AcreditarCuentaServiceTest {
 
         AcreditarCuentaService servicio = new AcreditarCuentaService(
                 cuentaRepository,
-                eventoOutboxPort
+                eventoOutboxPort,
+                movimientoRepository
         );
 
         Cuenta resultado = servicio.ejecutar(
@@ -55,6 +59,7 @@ class AcreditarCuentaServiceTest {
     void acreditarCuentaInexistenteLanzaExcepcionYNoRegistraEvento() {
         CuentaRepository cuentaRepository = mock(CuentaRepository.class);
         EventoOutboxPort eventoOutboxPort = mock(EventoOutboxPort.class);
+        MovimientoCuentaRepository movimientoRepository = mock(MovimientoCuentaRepository.class);
         UUID cuentaId = UUID.randomUUID();
         UUID transferenciaId = UUID.randomUUID();
 
@@ -62,7 +67,8 @@ class AcreditarCuentaServiceTest {
 
         AcreditarCuentaService servicio = new AcreditarCuentaService(
                 cuentaRepository,
-                eventoOutboxPort
+                eventoOutboxPort,
+                movimientoRepository
         );
 
         assertThatExceptionOfType(CuentaNoEncontradaException.class)
@@ -80,6 +86,7 @@ class AcreditarCuentaServiceTest {
     void acreditarConImporteCeroLanzaExcepcionYNoRegistraEvento() {
         CuentaRepository cuentaRepository = mock(CuentaRepository.class);
         EventoOutboxPort eventoOutboxPort = mock(EventoOutboxPort.class);
+        MovimientoCuentaRepository movimientoRepository = mock(MovimientoCuentaRepository.class);
         UUID cuentaId = UUID.randomUUID();
         UUID transferenciaId = UUID.randomUUID();
         Cuenta cuenta = nuevaCuenta(cuentaId);
@@ -88,7 +95,8 @@ class AcreditarCuentaServiceTest {
 
         AcreditarCuentaService servicio = new AcreditarCuentaService(
                 cuentaRepository,
-                eventoOutboxPort
+                eventoOutboxPort,
+                movimientoRepository
         );
 
         assertThatExceptionOfType(IllegalArgumentException.class)
@@ -100,6 +108,31 @@ class AcreditarCuentaServiceTest {
 
         verify(cuentaRepository, never()).guardar(any(Cuenta.class));
         verify(eventoOutboxPort, never()).registrar(any(Evento.class));
+    }
+
+    @Test
+    void repetirElMismoCreditoNoVuelveAAcreditarNiPublicaOtroEvento() {
+        CuentaRepository cuentaRepository = mock(CuentaRepository.class);
+        EventoOutboxPort eventoOutboxPort = mock(EventoOutboxPort.class);
+        MovimientoCuentaRepository movimientoRepository = mock(MovimientoCuentaRepository.class);
+        UUID cuentaId = UUID.randomUUID();
+        UUID transferenciaId = UUID.randomUUID();
+        Cuenta cuenta = nuevaCuenta(cuentaId);
+
+        when(movimientoRepository.existe(transferenciaId,
+                com.bastion.cuentas.domain.model.TipoMovimientoCuenta.CREDITO)).thenReturn(true);
+        when(cuentaRepository.buscarPorId(cuentaId)).thenReturn(Optional.of(cuenta));
+
+        AcreditarCuentaService servicio = new AcreditarCuentaService(
+                cuentaRepository, eventoOutboxPort, movimientoRepository);
+
+        Cuenta resultado = servicio.ejecutar(cuentaId, transferenciaId, new BigDecimal("25.50"));
+
+        assertThat(resultado.saldo()).isEqualByComparingTo("0.00");
+        verify(cuentaRepository, never()).guardar(any(Cuenta.class));
+        verify(movimientoRepository, never()).registrarSiNoExiste(any(), any(), any());
+        verify(eventoOutboxPort, never()).registrar(any(Evento.class));
+        verify(eventoOutboxPort, never()).registrarRechazo(any(Evento.class));
     }
 
     private Cuenta nuevaCuenta(UUID cuentaId) {

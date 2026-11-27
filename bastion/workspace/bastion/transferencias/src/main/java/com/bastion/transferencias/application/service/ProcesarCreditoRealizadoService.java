@@ -15,6 +15,7 @@ import com.bastion.transferencias.application.port.in.ProcesarCreditoRealizadoUs
 import com.bastion.transferencias.application.port.out.EventoOutboxPort;
 import com.bastion.transferencias.application.port.out.TransferenciaRepository;
 import com.bastion.transferencias.domain.model.Transferencia;
+import com.bastion.transferencias.domain.model.EstadoTransferencia;
 
 @Service
 public class ProcesarCreditoRealizadoService implements ProcesarCreditoRealizadoUseCase {
@@ -44,6 +45,10 @@ public class ProcesarCreditoRealizadoService implements ProcesarCreditoRealizado
         Transferencia transferencia = transferenciaRepository.buscarPorId(transferenciaId)
                 .orElseThrow(() ->
                         new TransferenciaNoEncontradaException(transferenciaId));
+
+        if (transferencia.estado() == EstadoTransferencia.COMPLETADA) {
+            return;
+        }
 
         transferencia.registrarCreditoRealizado();
         Transferencia guardada = transferenciaRepository.guardar(transferencia);

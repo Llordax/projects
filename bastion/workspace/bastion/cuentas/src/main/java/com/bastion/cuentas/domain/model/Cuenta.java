@@ -46,6 +46,11 @@ public class Cuenta {
     }
 
     public void debitar(BigDecimal importe) {
+        validarDebito(importe);
+        saldo = saldo.subtract(importe);
+    }
+
+    public void validarDebito(BigDecimal importe) {
         validarImportePositivo(importe);
 
         if (estado == EstadoCuenta.BLOQUEADA) 
@@ -54,7 +59,6 @@ public class Cuenta {
         if (saldo.compareTo(importe) < 0) 
             throw new ReglaCuentaException(ReglaCuentaException.Codigo.SALDO_INSUFICIENTE, "El saldo disponible es insuficiente");
 
-        saldo = saldo.subtract(importe);
     }
 
     public void validarMoneda(Currency monedaSolicitada) {
@@ -68,8 +72,12 @@ public class Cuenta {
     }
 
     public void acreditar(BigDecimal importe) {
-        validarImportePositivo(importe);
+        validarAcreditacion(importe);
         saldo = saldo.add(importe);
+    }
+
+    public void validarAcreditacion(BigDecimal importe) {
+        validarImportePositivo(importe);
     }
 
     public boolean bloquear() {

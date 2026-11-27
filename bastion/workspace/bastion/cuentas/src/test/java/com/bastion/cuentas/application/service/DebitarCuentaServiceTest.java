@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import com.bastion.cuentas.application.exception.CuentaNoEncontradaException;
 import com.bastion.cuentas.application.port.out.CuentaRepository;
 import com.bastion.cuentas.application.port.out.EventoOutboxPort;
+import com.bastion.cuentas.application.port.out.MovimientoCuentaRepository;
 import com.bastion.cuentas.domain.model.Cuenta;
 import com.bastion.cuentas.domain.model.ReglaCuentaException;
 import com.bastion.eventos.contrato.Evento;
@@ -28,6 +29,8 @@ class DebitarCuentaServiceTest {
     void debitarRestaElImporteGuardaLaCuentaYRegistraEventoRealizado() {
         CuentaRepository cuentaRepository = mock(CuentaRepository.class);
         EventoOutboxPort eventoOutboxPort = mock(EventoOutboxPort.class);
+        MovimientoCuentaRepository movimientoRepository = mock(MovimientoCuentaRepository.class);
+        when(movimientoRepository.registrarSiNoExiste(any(), any(), any())).thenReturn(true);
         UUID cuentaId = UUID.randomUUID();
         UUID transferenciaId = UUID.randomUUID();
         Cuenta cuenta = nuevaCuenta(cuentaId);
@@ -38,7 +41,8 @@ class DebitarCuentaServiceTest {
 
         DebitarCuentaService servicio = new DebitarCuentaService(
                 cuentaRepository,
-                eventoOutboxPort
+                eventoOutboxPort,
+                movimientoRepository
         );
 
         Cuenta resultado = servicio.ejecutar(
@@ -57,6 +61,7 @@ class DebitarCuentaServiceTest {
     void debitarConSaldoInsuficienteNoGuardaYRegistraEventoRechazado() {
         CuentaRepository cuentaRepository = mock(CuentaRepository.class);
         EventoOutboxPort eventoOutboxPort = mock(EventoOutboxPort.class);
+        MovimientoCuentaRepository movimientoRepository = mock(MovimientoCuentaRepository.class);
         UUID cuentaId = UUID.randomUUID();
         UUID transferenciaId = UUID.randomUUID();
         Cuenta cuenta = nuevaCuenta(cuentaId);
@@ -66,7 +71,8 @@ class DebitarCuentaServiceTest {
 
         DebitarCuentaService servicio = new DebitarCuentaService(
                 cuentaRepository,
-                eventoOutboxPort
+                eventoOutboxPort,
+                movimientoRepository
         );
 
         assertThatExceptionOfType(ReglaCuentaException.class)
@@ -88,6 +94,7 @@ class DebitarCuentaServiceTest {
     void debitarDeCuentaBloqueadaNoGuardaYRegistraEventoRechazado() {
         CuentaRepository cuentaRepository = mock(CuentaRepository.class);
         EventoOutboxPort eventoOutboxPort = mock(EventoOutboxPort.class);
+        MovimientoCuentaRepository movimientoRepository = mock(MovimientoCuentaRepository.class);
         UUID cuentaId = UUID.randomUUID();
         UUID transferenciaId = UUID.randomUUID();
         Cuenta cuenta = nuevaCuenta(cuentaId);
@@ -98,7 +105,8 @@ class DebitarCuentaServiceTest {
 
         DebitarCuentaService servicio = new DebitarCuentaService(
                 cuentaRepository,
-                eventoOutboxPort
+                eventoOutboxPort,
+                movimientoRepository
         );
 
         assertThatExceptionOfType(ReglaCuentaException.class)
@@ -120,6 +128,7 @@ class DebitarCuentaServiceTest {
     void debitarCuentaInexistenteRegistraRechazoYLanzaExcepcion() {
         CuentaRepository cuentaRepository = mock(CuentaRepository.class);
         EventoOutboxPort eventoOutboxPort = mock(EventoOutboxPort.class);
+        MovimientoCuentaRepository movimientoRepository = mock(MovimientoCuentaRepository.class);
         UUID cuentaId = UUID.randomUUID();
         UUID transferenciaId = UUID.randomUUID();
 
@@ -127,7 +136,8 @@ class DebitarCuentaServiceTest {
 
         DebitarCuentaService servicio = new DebitarCuentaService(
                 cuentaRepository,
-                eventoOutboxPort
+                eventoOutboxPort,
+                movimientoRepository
         );
 
         assertThatExceptionOfType(CuentaNoEncontradaException.class)
@@ -140,6 +150,32 @@ class DebitarCuentaServiceTest {
         verify(cuentaRepository, never()).guardar(any(Cuenta.class));
         verify(eventoOutboxPort, never()).registrar(any(Evento.class));
         verify(eventoOutboxPort).registrarRechazo(any(Evento.class));
+    }
+
+    @Test
+    void repetirElMismoDebitoNoVuelveADebitarNiPublicaOtroEvento() {
+        CuentaRepository cuentaRepository = mock(CuentaRepository.class);
+        EventoOutboxPort eventoOutboxPort = mock(EventoOutboxPort.class);
+        MovimientoCuentaRepository movimientoRepository = mock(MovimientoCuentaRepository.class);
+        UUID cuentaId = UUID.randomUUID();
+        UUID transferenciaId = UUID.randomUUID();
+        Cuenta cuenta = nuevaCuenta(cuentaId);
+        cuenta.acreditar(new BigDecimal("100.00"));
+
+        when(movimientoRepository.existe(transferenciaId,
+                com.bastion.cuentas.domain.model.TipoMovimientoCuenta.DEBITO)).thenReturn(true);
+        when(cuentaRepository.buscarPorId(cuentaId)).thenReturn(Optional.of(cuenta));
+
+        DebitarCuentaService servicio = new DebitarCuentaService(
+                cuentaRepository, eventoOutboxPort, movimientoRepository);
+
+        Cuenta resultado = servicio.ejecutar(cuentaId, transferenciaId, new BigDecimal("35.50"));
+
+        assertThat(resultado.saldo()).isEqualByComparingTo("100.00");
+        verify(cuentaRepository, never()).guardar(any(Cuenta.class));
+        verify(movimientoRepository, never()).registrarSiNoExiste(any(), any(), any());
+        verify(eventoOutboxPort, never()).registrar(any(Evento.class));
+        verify(eventoOutboxPort, never()).registrarRechazo(any(Evento.class));
     }
 
     private Cuenta nuevaCuenta(UUID cuentaId) {

@@ -15,6 +15,7 @@ import com.bastion.transferencias.application.port.in.ProcesarTransferenciaAprob
 import com.bastion.transferencias.application.port.out.EventoOutboxPort;
 import com.bastion.transferencias.application.port.out.TransferenciaRepository;
 import com.bastion.transferencias.domain.model.Transferencia;
+import com.bastion.transferencias.domain.model.EstadoTransferencia;
 
 @Service
 public class ProcesarTransferenciaAprobadaService
@@ -45,6 +46,12 @@ public class ProcesarTransferenciaAprobadaService
         Transferencia transferencia = transferenciaRepository.buscarPorId(transferenciaId)
                 .orElseThrow(() ->
                         new TransferenciaNoEncontradaException(transferenciaId));
+
+        if (transferencia.estado() != EstadoTransferencia.PENDIENTE_ANTIFRAUDE
+                && transferencia.estado() != EstadoTransferencia.SOLICITADA
+                && transferencia.estado() != EstadoTransferencia.RECHAZADA) {
+            return;
+        }
 
         transferencia.aprobarAntifraude();
         Transferencia guardada = transferenciaRepository.guardar(transferencia);

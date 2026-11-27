@@ -15,6 +15,7 @@ import com.bastion.transferencias.application.port.in.ProcesarCompensacionRealiz
 import com.bastion.transferencias.application.port.out.EventoOutboxPort;
 import com.bastion.transferencias.application.port.out.TransferenciaRepository;
 import com.bastion.transferencias.domain.model.Transferencia;
+import com.bastion.transferencias.domain.model.EstadoTransferencia;
 
 @Service
 public class ProcesarCompensacionRealizadaService
@@ -45,6 +46,10 @@ public class ProcesarCompensacionRealizadaService
         Transferencia transferencia = transferenciaRepository.buscarPorId(transferenciaId)
                 .orElseThrow(() ->
                         new TransferenciaNoEncontradaException(transferenciaId));
+
+        if (transferencia.estado() == EstadoTransferencia.COMPENSADA) {
+            return;
+        }
 
         transferencia.registrarCompensacionRealizada();
         Transferencia guardada = transferenciaRepository.guardar(transferencia);

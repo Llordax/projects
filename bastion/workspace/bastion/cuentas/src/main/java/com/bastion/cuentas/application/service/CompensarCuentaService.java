@@ -13,8 +13,10 @@ import com.bastion.cuentas.application.exception.CuentaNoEncontradaException;
 import com.bastion.cuentas.application.port.in.CompensarCuentaUseCase;
 import com.bastion.cuentas.application.port.out.CuentaRepository;
 import com.bastion.cuentas.application.port.out.EventoOutboxPort;
+import com.bastion.cuentas.application.port.out.MovimientoCuentaRepository;
 import com.bastion.cuentas.domain.model.Cuenta;
 import com.bastion.cuentas.domain.model.ReglaCuentaException;
+import com.bastion.cuentas.domain.model.TipoMovimientoCuenta;
 import com.bastion.eventos.contrato.Evento;
 import com.bastion.eventos.contrato.TiposEvento;
 import com.bastion.eventos.contrato.cuentas.CompensacionRealizadaData;
@@ -25,10 +27,12 @@ public class CompensarCuentaService implements CompensarCuentaUseCase {
 
     private final CuentaRepository cuentaRepository;
     private final EventoOutboxPort eventoOutboxPort;
+    private final MovimientoCuentaRepository movimientoCuentaRepository;
 
     public CompensarCuentaService(
             CuentaRepository cuentaRepository,
-            EventoOutboxPort eventoOutboxPort) {
+            EventoOutboxPort eventoOutboxPort,
+            MovimientoCuentaRepository movimientoCuentaRepository) {
         this.cuentaRepository = Objects.requireNonNull(
                 cuentaRepository,
                 "cuentaRepository no puede ser null"
@@ -36,6 +40,10 @@ public class CompensarCuentaService implements CompensarCuentaUseCase {
         this.eventoOutboxPort = Objects.requireNonNull(
                 eventoOutboxPort,
                 "eventoOutboxPort no puede ser null"
+        );
+        this.movimientoCuentaRepository = Objects.requireNonNull(
+                movimientoCuentaRepository,
+                "movimientoCuentaRepository no puede ser null"
         );
     }
 
@@ -45,6 +53,11 @@ public class CompensarCuentaService implements CompensarCuentaUseCase {
         Objects.requireNonNull(cuentaId, "cuentaId no puede ser null");
         Objects.requireNonNull(transferenciaId, "transferenciaId no puede ser null");
         Objects.requireNonNull(importe, "importe no puede ser null");
+
+        if (movimientoCuentaRepository.existe(transferenciaId, TipoMovimientoCuenta.COMPENSACION)) {
+            return cuentaRepository.buscarPorId(cuentaId)
+                    .orElseThrow(() -> new CuentaNoEncontradaException(cuentaId));
+        }
 
         Cuenta cuenta;
 
@@ -60,11 +73,18 @@ public class CompensarCuentaService implements CompensarCuentaUseCase {
             if (moneda != null) {
                 cuenta.validarMoneda(moneda);
             }
-            cuenta.acreditar(importe);
+            cuenta.validarAcreditacion(importe);
         } catch (ReglaCuentaException excepcion) {
             registrarCompensacionRechazada(cuentaId, transferenciaId, excepcion.getMessage());
             throw excepcion;
         }
+
+        if (!movimientoCuentaRepository.registrarSiNoExiste(
+                transferenciaId, cuentaId, TipoMovimientoCuenta.COMPENSACION)) {
+            return cuentaRepository.buscarPorId(cuentaId).orElse(cuenta);
+        }
+
+        cuenta.acreditar(importe);
         Cuenta cuentaGuardada = cuentaRepository.guardar(cuenta);
 
         UUID eventId = UUID.randomUUID();
