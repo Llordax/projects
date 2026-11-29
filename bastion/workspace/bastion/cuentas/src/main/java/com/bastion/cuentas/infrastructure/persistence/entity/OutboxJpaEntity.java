@@ -30,6 +30,9 @@ public class OutboxJpaEntity {
     @Column(name = "type", nullable = false, length = 100)
     private String type;
 
+    @Column(name = "traceparent", length = 55)
+    private String traceparent;
+
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "payload", nullable = false, columnDefinition = "jsonb")
     private JsonNode payload;
@@ -43,7 +46,8 @@ public class OutboxJpaEntity {
             String aggregateType,
             String aggregateId,
             String type,
-            JsonNode payload
+            JsonNode payload,
+            String traceparent
     ) {
         this.id = Objects.requireNonNull(id, "id no puede ser null");
         this.aggregateType = Objects.requireNonNull(
@@ -56,5 +60,6 @@ public class OutboxJpaEntity {
         );
         this.type = Objects.requireNonNull(type, "type no puede ser null");
         this.payload = Objects.requireNonNull(payload, "payload no puede ser null");
+        this.traceparent = traceparent;
     }
 }

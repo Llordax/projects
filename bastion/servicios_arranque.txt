@@ -1,0 +1,7 @@
+server cuentas: java -jar .\cuentas\target\bastion-cuentas-1.0.0-SNAPSHOT.jar --spring.profiles.active=local
+
+server transferencias: java -jar .\transferencias\target\bastion-transferencias-1.0.0-SNAPSHOT.jar --spring.profiles.active=local
+
+server auditoria: java -jar .\auditoria\target\bastion-auditoria-1.0.0-SNAPSHOT.jar --spring.profiles.active=local
+
+server antifraude: java -jar .\antifraude\target\bastion-antifraude-1.0.0-SNAPSHOT.jar --spring.profiles.active=local

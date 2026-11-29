@@ -1,0 +1,9 @@
+grafana url: http://localhost:3000
+user: admin
+psswd: bastion_grafana_local
+
+prometeus server url: http://prometheus:9090
+
+jaeger url: http://localhost:16686
+
+discord webhook bastion alert url: https://discord.com/api/webhooks/1576642230343573646/XG0YwdT0HrC5l7PUAZZInakJM91tXKCdl-AsAJuZYWVFNKhMaDUP28VLcP07ik__gv9p

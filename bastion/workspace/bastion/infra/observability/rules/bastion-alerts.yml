@@ -1,0 +1,67 @@
+groups:
+  - name: bastion-service-alerts
+    rules:
+      - alert: BastionServiceUnavailable
+        expr: up{job="bastion-services"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: Servicio Bastion no disponible
+          description: Prometheus no puede recopilar métricas de {{ $labels.instance }} desde hace más de un minuto.
+
+      - alert: BastionHttp5xxRateHigh
+        expr: |
+          (
+            sum by (instance) (
+              increase(http_server_requests_seconds_count{
+                job="bastion-services",
+                status=~"5..",
+                uri!~"/actuator.*"
+              }[5m])
+            ) >= 3
+          )
+          and
+          (
+            sum by (instance) (
+              increase(http_server_requests_seconds_count{
+                job="bastion-services",
+                status=~"5..",
+                uri!~"/actuator.*"
+              }[5m])
+            )
+            /
+            clamp_min(
+              sum by (instance) (
+                increase(http_server_requests_seconds_count{
+                  job="bastion-services",
+                  uri!~"/actuator.*"
+                }[5m])
+              ),
+              1
+            ) >= 0.05
+          )
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: Aumento de errores HTTP 5xx
+          description: La instancia {{ $labels.instance }} tuvo al menos tres errores 5xx y una tasa de error igual o superior al 5 % durante cinco minutos.
+
+      - alert: BastionHttpP95LatencyHigh
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le, instance) (
+              rate(http_server_requests_seconds_bucket{
+                job="bastion-services",
+                uri!~"/actuator.*"
+              }[5m])
+            )
+          ) > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Latencia HTTP p95 elevada
+          description: La latencia p95 de {{ $labels.instance }} supera los dos segundos durante cinco minutos.

@@ -1,0 +1,2 @@
+ALTER TABLE outbox_event
+    ADD COLUMN traceparent VARCHAR(55);

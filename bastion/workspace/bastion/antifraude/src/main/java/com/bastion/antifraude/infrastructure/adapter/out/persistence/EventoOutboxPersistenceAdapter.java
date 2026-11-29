@@ -2,6 +2,8 @@ package com.bastion.antifraude.infrastructure.adapter.out.persistence;
 
 import java.util.Objects;
 
+import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.SpanContext;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,9 +44,23 @@ public class EventoOutboxPersistenceAdapter implements EventoOutboxPort {
                 "antifraude",
                 evento.aggregateId(),
                 evento.eventType(),
-                payload
+                payload,
+                traceparentActual()
         );
 
         outboxSpringDataRepository.save(entidad);
+    }
+
+    private String traceparentActual() {
+        SpanContext contexto = Span.current().getSpanContext();
+        if (!contexto.isValid()) {
+            return null;
+        }
+
+        return "00-%s-%s-%s".formatted(
+                contexto.getTraceId(),
+                contexto.getSpanId(),
+                contexto.getTraceFlags().asHex()
+        );
     }
 }
