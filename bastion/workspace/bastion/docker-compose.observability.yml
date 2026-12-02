@@ -48,9 +48,13 @@ services:
       - observability
     environment:
       GF_SECURITY_ADMIN_USER: admin
-      GF_SECURITY_ADMIN_PASSWORD: bastion_grafana_local
+      GF_SECURITY_ADMIN_PASSWORD: ${BASTION_GRAFANA_ADMIN_PASSWORD:?Define BASTION_GRAFANA_ADMIN_PASSWORD en .env}
+      DISCORD_WEBHOOK_URL: "${DISCORD_WEBHOOK_URL:?Define DISCORD_WEBHOOK_URL en el archivo .env antes de iniciar Grafana}"
     volumes:
       - bastion_grafana_data:/var/lib/grafana
+      - ./infra/observability/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./infra/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ./infra/observability/grafana/provisioning/alerting:/etc/grafana/provisioning/alerting:ro
     ports:
       - "3000:3000"
     depends_on:

@@ -18,13 +18,15 @@ management:
       endpoint: http://localhost:4318/v1/traces
 
 spring:
+  config:
+    import: optional:file:.env[.properties]
   application:
     name: bastion-cuentas
 
   datasource:
     url: jdbc:postgresql://localhost:5432/bastion_cuentas
     username: bastion_cuentas
-    password: bastion_cuentas_local
+    password: ${BASTION_CUENTAS_DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
 
   jpa:

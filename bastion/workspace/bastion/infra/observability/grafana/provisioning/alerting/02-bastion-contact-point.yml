@@ -1,0 +1,12 @@
+apiVersion: 1
+contactPoints:
+    - orgId: 1
+      name: Bastion Discord
+      receivers:
+        - uid: dg5s5kh9kritce
+          type: discord
+          settings:
+            url: $DISCORD_WEBHOOK_URL
+            use_discord_username: false
+            use_embed_description: false
+          disableResolveMessage: false

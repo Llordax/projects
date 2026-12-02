@@ -6,7 +6,7 @@ services:
     environment:
       POSTGRES_DB: bastion_admin
       POSTGRES_USER: bastion_admin
-      POSTGRES_PASSWORD: bastion_admin_local
+      POSTGRES_PASSWORD: ${BASTION_POSTGRES_ADMIN_PASSWORD:?Define BASTION_POSTGRES_ADMIN_PASSWORD en .env}
     command:
       - postgres
       - -c

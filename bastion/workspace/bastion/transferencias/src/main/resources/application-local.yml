@@ -18,13 +18,15 @@ management:
       endpoint: http://localhost:4318/v1/traces
 
 spring:
+  config:
+    import: optional:file:.env[.properties]
   application:
     name: bastion-transferencias
 
   datasource:
     url: jdbc:postgresql://localhost:5432/bastion_transferencias
     username: bastion_transferencias
-    password: bastion_transferencias_local
+    password: ${BASTION_TRANSFERENCIAS_DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
 
   jpa:

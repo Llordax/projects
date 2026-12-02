@@ -1,0 +1,327 @@
+apiVersion: 1
+groups:
+    - orgId: 1
+      name: bastion-service-alerts
+      folder: bastion-alerts.yml
+      interval: 1m
+      rules:
+        - uid: 42129e70-d30a-561c-a050-d3db485a0f01
+          title: BastionServiceUnavailable
+          condition: threshold
+          data:
+            - refId: query
+              queryType: prometheus
+              relativeTimeRange:
+                from: 660
+                to: 60
+              datasourceUid: ag5lesk0ynoxsf
+              model:
+                datasource:
+                    type: prometheus
+                    uid: ag5lesk0ynoxsf
+                expr: up{job="bastion-services"} == 0
+                instant: true
+                intervalMs: 1000
+                maxDataPoints: 43200
+                range: false
+                refId: query
+            - refId: prometheus_math
+              queryType: math
+              datasourceUid: __expr__
+              model:
+                datasource:
+                    IsPrunable: false
+                    access: ""
+                    apiVersion: ""
+                    basicAuth: false
+                    basicAuthUser: ""
+                    created: "0001-01-01T00:00:00Z"
+                    database: ""
+                    id: -100
+                    isDefault: false
+                    jsonData: {}
+                    name: __expr__
+                    readOnly: false
+                    secureJsonData: {}
+                    type: __expr__
+                    uid: __expr__
+                    updated: "0001-01-01T00:00:00Z"
+                    url: ""
+                    user: ""
+                    withCredentials: false
+                expression: is_number($query) || is_nan($query) || is_inf($query)
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: prometheus_math
+                type: math
+            - refId: threshold
+              queryType: threshold
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                        type: gt
+                datasource:
+                    IsPrunable: false
+                    access: ""
+                    apiVersion: ""
+                    basicAuth: false
+                    basicAuthUser: ""
+                    created: "0001-01-01T00:00:00Z"
+                    database: ""
+                    id: -100
+                    isDefault: false
+                    jsonData: {}
+                    name: __expr__
+                    readOnly: false
+                    secureJsonData: {}
+                    type: __expr__
+                    uid: __expr__
+                    updated: "0001-01-01T00:00:00Z"
+                    url: ""
+                    user: ""
+                    withCredentials: false
+                expression: prometheus_math
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: threshold
+                type: threshold
+          noDataState: OK
+          execErrState: OK
+          for: 1m
+          annotations:
+            description: Prometheus no puede recopilar métricas de {{ $labels.instance }} desde hace más de un minuto.
+            summary: Servicio Bastion no disponible
+          labels:
+            __converted_prometheus_rule__: "true"
+            severity: critical
+          isPaused: false
+          missing_series_evals_to_resolve: 1
+        - uid: 4286e761-d04b-556e-ae7c-0ea88dd01573
+          title: BastionHttp5xxRateHigh
+          condition: threshold
+          data:
+            - refId: query
+              queryType: prometheus
+              relativeTimeRange:
+                from: 660
+                to: 60
+              datasourceUid: ag5lesk0ynoxsf
+              model:
+                datasource:
+                    type: prometheus
+                    uid: ag5lesk0ynoxsf
+                expr: |
+                    (
+                      sum by (instance) (
+                        increase(http_server_requests_seconds_count{
+                          job="bastion-services",
+                          status=~"5..",
+                          uri!~"/actuator.*"
+                        }[5m])
+                      ) >= 3
+                    )
+                    and
+                    (
+                      sum by (instance) (
+                        increase(http_server_requests_seconds_count{
+                          job="bastion-services",
+                          status=~"5..",
+                          uri!~"/actuator.*"
+                        }[5m])
+                      )
+                      /
+                      clamp_min(
+                        sum by (instance) (
+                          increase(http_server_requests_seconds_count{
+                            job="bastion-services",
+                            uri!~"/actuator.*"
+                          }[5m])
+                        ),
+                        1
+                      ) >= 0.05
+                    )
+                instant: true
+                intervalMs: 1000
+                maxDataPoints: 43200
+                range: false
+                refId: query
+            - refId: prometheus_math
+              queryType: math
+              datasourceUid: __expr__
+              model:
+                datasource:
+                    IsPrunable: false
+                    access: ""
+                    apiVersion: ""
+                    basicAuth: false
+                    basicAuthUser: ""
+                    created: "0001-01-01T00:00:00Z"
+                    database: ""
+                    id: -100
+                    isDefault: false
+                    jsonData: {}
+                    name: __expr__
+                    readOnly: false
+                    secureJsonData: {}
+                    type: __expr__
+                    uid: __expr__
+                    updated: "0001-01-01T00:00:00Z"
+                    url: ""
+                    user: ""
+                    withCredentials: false
+                expression: is_number($query) || is_nan($query) || is_inf($query)
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: prometheus_math
+                type: math
+            - refId: threshold
+              queryType: threshold
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                        type: gt
+                datasource:
+                    IsPrunable: false
+                    access: ""
+                    apiVersion: ""
+                    basicAuth: false
+                    basicAuthUser: ""
+                    created: "0001-01-01T00:00:00Z"
+                    database: ""
+                    id: -100
+                    isDefault: false
+                    jsonData: {}
+                    name: __expr__
+                    readOnly: false
+                    secureJsonData: {}
+                    type: __expr__
+                    uid: __expr__
+                    updated: "0001-01-01T00:00:00Z"
+                    url: ""
+                    user: ""
+                    withCredentials: false
+                expression: prometheus_math
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: threshold
+                type: threshold
+          noDataState: OK
+          execErrState: OK
+          for: 2m
+          annotations:
+            description: La instancia {{ $labels.instance }} tuvo al menos tres errores 5xx y una tasa de error igual o superior al 5 % durante cinco minutos.
+            summary: Aumento de errores HTTP 5xx
+          labels:
+            __converted_prometheus_rule__: "true"
+            severity: warning
+          isPaused: false
+          missing_series_evals_to_resolve: 1
+        - uid: 0303f56e-cdd0-53e1-82b3-498404aa7645
+          title: BastionHttpP95LatencyHigh
+          condition: threshold
+          data:
+            - refId: query
+              queryType: prometheus
+              relativeTimeRange:
+                from: 660
+                to: 60
+              datasourceUid: ag5lesk0ynoxsf
+              model:
+                datasource:
+                    type: prometheus
+                    uid: ag5lesk0ynoxsf
+                expr: |
+                    histogram_quantile(
+                      0.95,
+                      sum by (le, instance) (
+                        rate(http_server_requests_seconds_bucket{
+                          job="bastion-services",
+                          uri!~"/actuator.*"
+                        }[5m])
+                      )
+                    ) > 2
+                instant: true
+                intervalMs: 1000
+                maxDataPoints: 43200
+                range: false
+                refId: query
+            - refId: prometheus_math
+              queryType: math
+              datasourceUid: __expr__
+              model:
+                datasource:
+                    IsPrunable: false
+                    access: ""
+                    apiVersion: ""
+                    basicAuth: false
+                    basicAuthUser: ""
+                    created: "0001-01-01T00:00:00Z"
+                    database: ""
+                    id: -100
+                    isDefault: false
+                    jsonData: {}
+                    name: __expr__
+                    readOnly: false
+                    secureJsonData: {}
+                    type: __expr__
+                    uid: __expr__
+                    updated: "0001-01-01T00:00:00Z"
+                    url: ""
+                    user: ""
+                    withCredentials: false
+                expression: is_number($query) || is_nan($query) || is_inf($query)
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: prometheus_math
+                type: math
+            - refId: threshold
+              queryType: threshold
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                        type: gt
+                datasource:
+                    IsPrunable: false
+                    access: ""
+                    apiVersion: ""
+                    basicAuth: false
+                    basicAuthUser: ""
+                    created: "0001-01-01T00:00:00Z"
+                    database: ""
+                    id: -100
+                    isDefault: false
+                    jsonData: {}
+                    name: __expr__
+                    readOnly: false
+                    secureJsonData: {}
+                    type: __expr__
+                    uid: __expr__
+                    updated: "0001-01-01T00:00:00Z"
+                    url: ""
+                    user: ""
+                    withCredentials: false
+                expression: prometheus_math
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: threshold
+                type: threshold
+          noDataState: OK
+          execErrState: OK
+          for: 5m
+          annotations:
+            description: La latencia p95 de {{ $labels.instance }} supera los dos segundos durante cinco minutos.
+            summary: Latencia HTTP p95 elevada
+          labels:
+            __converted_prometheus_rule__: "true"
+            severity: warning
+          isPaused: false
+          missing_series_evals_to_resolve: 1

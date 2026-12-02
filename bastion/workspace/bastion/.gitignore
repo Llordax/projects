@@ -16,10 +16,25 @@
 .env
 .env.*
 !.env.example
+.secrets/
+secrets/
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
 
 # Logs
 *.log
 logs/
+
+# Bases locales, volcados y copias de seguridad
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.backup
+*.bak
 
 # Archivos temporales del sistema operativo
 .DS_Store

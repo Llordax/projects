@@ -18,12 +18,14 @@ management:
       endpoint: http://localhost:4318/v1/traces
 
 spring:
+  config:
+    import: optional:file:.env[.properties]
   application:
     name: bastion-antifraude
   datasource:
     url: jdbc:postgresql://localhost:5432/bastion_antifraude
     username: bastion_antifraude
-    password: bastion_antifraude_local
+    password: ${BASTION_ANTIFRAUDE_DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
   jpa:
     open-in-view: false
